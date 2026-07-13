@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TP Cryptographie - Attaque Cyclique RSA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Barre de navigation -->
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo-link">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 9.7a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>TP Cryptographie</span>
+      </a>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="index.html">Accueil</a></li>
+        <li class="nav-item"><a href="rsa.html">RSA</a></li>
+        <li class="nav-item active"><a href="attaque.html">Attaque Cyclique</a></li>
+        <li class="nav-item"><a href="vote.html">Vote Homomorphe</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="animate-fade-in">
+    <!-- En-tête -->
+    <div class="card" style="border-left: 5px solid var(--warning); background: linear-gradient(135deg, white, #fffbeb);">
+      <h1 style="color: var(--warning); margin-bottom: 0.5rem;">Module 2 : Attaque Cyclique sur RSA</h1>
+      <p>Explorez la vulnérabilité mathématique inhérente aux petits modules de chiffrement en observant la convergence cyclique d'une signature ou d'un ciphertext sous de multiples chiffrements successifs.</p>
+    </div>
+
+    <!-- Paramètres et Lancement de l'Attaque -->
+    <div class="grid-attack">
+      <!-- Panneau Paramètres -->
+      <div class="card">
+        <h3 style="margin-bottom: 1.5rem; color: var(--dark-light);">Paramètres de l'attaque</h3>
+        
+        <div class="form-group">
+          <label for="param-N">Module Public N :</label>
+          <input type="text" id="param-N" class="form-control" value="259" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 259">
+        </div>
+
+        <div class="form-group">
+          <label for="param-e">Exposant e :</label>
+          <input type="text" id="param-e" class="form-control" value="5" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 5">
+        </div>
+
+        <div class="form-group">
+          <label for="param-C">Ciphertext C :</label>
+          <input type="text" id="param-C" class="form-control" value="134" inputmode="numeric" pattern="[0-9]*" placeholder="Ex: 134">
+        </div>
+
+        <button id="btn-generate-params" class="btn btn-secondary w-full" style="margin-bottom: 0.75rem; border: 1px solid var(--border);">
+          Suggérer des paramètres de test valides
+        </button>
+
+        <button id="btn-attack" class="btn btn-warning w-full" style="background-color: var(--warning); color: white;">
+          Lancer l'Attaque Cyclique
+        </button>
+        
+        <!-- Erreur -->
+        <div id="error-attack" style="display: none; margin-top: 1rem; flex-direction: column; align-items: flex-start; gap: 0.5rem;" class="alert alert-danger"></div>
+      </div>
+
+      <!-- Résultats de l'Attaque -->
+      <div class="card" style="min-height: 420px;">
+        <h3 style="margin-bottom: 1rem; color: var(--dark-light);">Rapport d'analyse de cycle</h3>
+        
+        <div id="attack-intro" style="color: var(--dark-light);">
+          <p>Configurez les paramètres à gauche et cliquez sur le bouton pour lancer la simulation mathématique.</p>
+          <p style="margin-top: 1rem; font-style: italic;">Note : Avec la configuration par défaut (N=259, e=5, C=134), l'attaque converge rapidement, permettant une observation claire du cycle.</p>
+        </div>
+
+        <div id="attack-results" style="display: none;">
+          <!-- Badge de succès -->
+          <div class="alert alert-success" style="background-color: var(--success-light); border-color: #a7f3d0; color: #065f46;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            <strong>Attaque réussie !</strong> Le cycle a convergé et le message a été extrait sans la clé privée.
+          </div>
+
+          <div class="grid-2" style="margin-bottom: 1rem;">
+            <div style="background-color: var(--primary-light); padding: 1rem; border-radius: 0.5rem; border: 1px solid #bfdbfe;">
+              <span style="font-size: 0.85rem; color: #1e40af; font-weight: 600; text-transform: uppercase;">Longueur du Cycle (k) :</span>
+              <div id="res-length" style="font-size: 1.8rem; font-weight: bold; color: var(--primary);">0</div>
+            </div>
+            <div style="background-color: var(--success-light); padding: 1rem; border-radius: 0.5rem; border: 1px solid #a7f3d0;">
+              <span style="font-size: 0.85rem; color: #065f46; font-weight: 600; text-transform: uppercase;">Message Retrouvé (M) :</span>
+              <div id="res-message" style="font-size: 1.8rem; font-weight: bold; color: var(--success);">0</div>
+            </div>
+          </div>
+
+          <!-- Bloc explicatif sur la relation entre k et le nombre de chiffres/lignes -->
+          <div style="font-size: 0.85rem; line-height: 1.5; color: var(--dark-light); margin-bottom: 1.5rem; background-color: #f8fafc; padding: 0.85rem 1rem; border-radius: 0.5rem; border: 1px solid var(--border);">
+            <div style="font-weight: 600; color: var(--dark); margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.4rem;">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info" style="color: var(--primary);"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+              Relation entre Longueur de Cycle (k) et Itérations de Chiffrement
+            </div>
+            La <strong>Longueur du Cycle (k)</strong> est le nombre exact d'itérations de chiffrement nécessaires pour reboucler sur la valeur initiale.
+            <ul style="margin-top: 0.35rem; margin-left: 1.2rem; list-style-type: disc;">
+              <li>Le tableau affiche <strong>k + 1</strong> lignes car l'<strong>Étape 0</strong> représente le chiffré de départ $C_0$ (avant toute opération de chiffrement).</li>
+              <li>Les étapes de chiffrement réelles vont de l'<strong>Étape 1</strong> à l'<strong>Étape k</strong> (soit exactement <strong><span id="explain-iterations" style="font-weight: bold; color: var(--primary);">k</span></strong> opérations de chiffrement successives effectuées).</li>
+            </ul>
+          </div>
+
+          <!-- Graphe Simple Cycle -->
+          <div style="margin-bottom: 1.5rem;">
+            <h4 style="margin-bottom: 0.5rem;">Visualisation du Cycle Mathématique :</h4>
+            <div id="cycle-viz" style="background: #f8fafc; border: 1px solid var(--border); border-radius: 0.5rem; padding: 1rem; text-align: center; font-family: var(--font-mono); overflow-x: auto; white-space: nowrap;">
+            </div>
+          </div>
+
+          <h4 style="margin-bottom: 0.5rem;">Historique des Étapes :</h4>
+          <div class="table-container" style="max-height: 250px; overflow-y: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Étape de chiffrement (i)</th>
+                  <th>Valeur Intermédiaire (C<sub>i</sub>)</th>
+                  <th>Calcul Appliqué</th>
+                </tr>
+              </thead>
+              <tbody id="table-iterations-body">
+                <!-- Rempli par le script -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPLICATION THÉORIQUE -->
+    <div class="card theory-section">
+      <h2>Explication Théorique de l'Attaque Cyclique</h2>
+      <p>L'<strong>Attaque Cyclique</strong> (ou attaque par point fixe) est l'une des attaques fondamentales sur le système de chiffrement RSA. Bien qu'elle soit inefficace sur de grands paramètres sécurisés, elle est un outil d'enseignement exceptionnel pour comprendre la structure algébrique des permutations RSA.</p>
+
+      <!-- SVG de Cycle -->
+      <div class="crypto-schema">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 250" width="100%">
+          <rect width="500" height="250" fill="#f8fafc" rx="10" stroke="#e2e8f0" stroke-width="2"/>
+          
+          <!-- Cercle central représentant le cycle -->
+          <circle cx="250" cy="125" r="70" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 5"/>
+          
+          <!-- Nœuds du cycle -->
+          <!-- C0 = C = 134 -->
+          <circle cx="250" cy="55" r="20" fill="#2563eb" stroke="white" stroke-width="2"/>
+          <text x="250" y="60" font-family="'Fira Code', monospace" font-size="11" font-weight="bold" fill="white" text-anchor="middle">134</text>
+          <text x="250" y="25" font-family="sans-serif" font-size="11" fill="#1e293b" font-weight="bold" text-anchor="middle">C0 = C (Chiffré)</text>
+
+          <!-- C1 = 10 -->
+          <circle cx="320" cy="125" r="20" fill="#475569" stroke="white" stroke-width="2"/>
+          <text x="320" y="130" font-family="'Fira Code', monospace" font-size="11" font-weight="bold" fill="white" text-anchor="middle">10</text>
+          <text x="365" y="130" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle">C1 = C^e</text>
+
+          <!-- C2 = 26 -->
+          <circle cx="250" cy="195" r="20" fill="#10b981" stroke="white" stroke-width="2"/>
+          <text x="250" y="200" font-family="'Fira Code', monospace" font-size="11" font-weight="bold" fill="white" text-anchor="middle">26</text>
+          <text x="250" y="230" font-family="sans-serif" font-size="11" fill="#047857" font-weight="bold" text-anchor="middle">C2 = M (Clair !)</text>
+
+          <!-- Flèches d'évolution -->
+          <!-- C0 -> C1 -->
+          <path d="M 270 70 Q 310 90 315 105" fill="none" stroke="#3b82f6" stroke-width="2" marker-end="url(#arrow)"/>
+          <!-- C1 -> C2 -->
+          <path d="M 310 145 Q 290 185 270 190" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow)"/>
+          <!-- C2 -> C0 -->
+          <path d="M 230 185 Q 180 125 230 70" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3" marker-end="url(#arrow)"/>
+
+          <!-- Définition de la flèche -->
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      <h3>1. Le Principe</h3>
+      <p>Puisque le message $M$ et le ciphertext $C$ appartiennent à l'anneau fini $\mathbb{Z}/N\mathbb{Z}$, et que l'exponentiation modulaire par l'exposant public $e$ est une bijection (permutation) sur cet ensemble, l'application répétée du chiffrement générera inévitablement un cycle fermé.</p>
+      <p>Si l'on définit la suite de ciphertexts par récurrence :</p>
+      <ul>
+        <li>$C_0 = C$</li>
+        <li>$C_{i+1} = C_i^e \pmod N$</li>
+      </ul>
+      <p>Il existe un plus petit entier $k \ge 1$ tel que $C_k = C_0 = C$.</p>
+
+      <h3>2. Pourquoi cette attaque fonctionne ?</h3>
+      <p>Puisque $C_k = C$, nous pouvons analyser l'équation à l'itération précédente :</p>
+      <div class="math-step">
+        <div class="math-expr">C<sub>k</sub> = C<sub>k-1</sub><sup>e</sup> &equiv; C &pmod N</div>
+      </div>
+      <p>Par définition, le message clair d'origine $M$ est le seul nombre qui, élevé à la puissance $e$ modulo $N$, donne le ciphertext $C$ (c'est le principe du chiffrement RSA). Par conséquent :</p>
+      <div class="math-step">
+        <div class="math-expr">M = C<sub>k-1</sub></div>
+      </div>
+      <p>Ainsi, le message en clair est l'avant-dernier élément de la suite de ciphertexts, avant que la suite ne boucle sur la valeur initiale $C$. L'attaquant retrouve le message clair d'origine sans jamais factoriser $N$ ni calculer la clé privée $d$ !</p>
+
+      <h3>3. Limites de l'Attaque</h3>
+      <p>La longueur du cycle $k$ est un diviseur de l'ordre de la permutation induite par $e$ modulo $N$. Pour que l'attaque réussisse en pratique, $k$ doit être extrêmement petit (comme dans notre exemple où $k=3$).</p>
+      <p>Si $p$ et $q$ sont de grands nombres premiers sûrs (sélectionnés de sorte que $p-1$ et $q-1$ possèdent de très grands facteurs premiers), la longueur du cycle $k$ sera proche de $\phi(N)$, ce qui rend l'attaque totalement infaisable en pratique, car le nombre d'itérations nécessaires dépasserait la capacité des ressources de l'univers connu.</p>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 - TP Universitaire de Cryptographie Avancée. Réalisé avec rigueur scientifique.</p>
+  </footer>
+
+  <script src="js/attaque.js"></script>
+</body>
+</html>

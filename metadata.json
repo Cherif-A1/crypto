@@ -1,0 +1,6 @@
+{
+  "name": "TP Cryptographie",
+  "description": "Application complète pour un TP universitaire de cryptographie : RSA, Attaque Cyclique et Vote Homomorphe (Paillier).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

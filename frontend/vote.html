@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TP Cryptographie - Vote Homomorphe (Paillier)</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Barre de navigation -->
+  <header>
+    <div class="nav-container">
+      <a href="index.html" class="logo-link">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check"><path d="M20 13c0 5-3.5 7.5-7.66 9.7a1 1 0 0 1-.68 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>TP Cryptographie</span>
+      </a>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="index.html">Accueil</a></li>
+        <li class="nav-item"><a href="rsa.html">RSA</a></li>
+        <li class="nav-item"><a href="attaque.html">Attaque Cyclique</a></li>
+        <li class="nav-item active"><a href="vote.html">Vote Homomorphe</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="animate-fade-in">
+    <!-- En-tête -->
+    <div class="card" style="border-left: 5px solid var(--success); background: linear-gradient(135deg, white, #ecfdf5);">
+      <h1 style="color: var(--success); margin-bottom: 0.5rem;">Module 3 : Système de Vote Homomorphe (Paillier)</h1>
+      <p>Découvrez comment l'addition homomorphe permet d'agréger et de compter des bulletins de vote chiffrés sans jamais compromettre la confidentialité individuelle des électeurs.</p>
+    </div>
+
+    <!-- ÉTAPE 1 : GÉNÉRATION DES CLÉS PAILLIER -->
+    <div class="card">
+      <h2 style="margin-bottom: 1.25rem; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
+        <span style="background-color: var(--primary); color: white; border-radius: 50%; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; font-family: var(--font-display);">1</span>
+        Génération des Clés de Paillier (Système Électoral)
+      </h2>
+      <p style="color: var(--dark-light); margin-bottom: 1.5rem;">Avant d'ouvrir le scrutin, le bureau d'administration électorale génère un jeu de clés cryptographiques de Paillier. La clé publique sert à chiffrer les bulletins, la privée à déchiffrer l'agrégat final.</p>
+
+      <button id="btn-gen-paillier" class="btn">Générer les paramètres Paillier & RSA</button>
+
+      <div id="paillier-keys-result" style="display: none; margin-top: 1.5rem;">
+        <div class="grid-2">
+          <div>
+            <span class="output-label">Primes Paillier (p, q) :</span>
+            <div class="output-box" id="p-keys-pq" style="background-color: var(--primary-light);"></div>
+          </div>
+          <div>
+            <span class="output-label">Module Public Paillier n (n = p &times; q) :</span>
+            <div class="output-box" id="p-keys-n"></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top: 1rem;">
+          <div>
+            <span class="output-label">Générateur Public g (Dans &mathbb;Z<sup>*</sup><sub>n<sup>2</sup></sub>) :</span>
+            <div class="output-box" id="p-keys-g"></div>
+          </div>
+          <div>
+            <span class="output-label">Clé Privée de Déchiffrement &lambda; (lcm(p-1, q-1)) :</span>
+            <div class="output-box" id="p-keys-lambda" style="background-color: #fee2e2;"></div>
+          </div>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <span class="output-label">Facteur de normalisation &mu; ((L(g<sup>&lambda;</sup> mod n<sup>2</sup>))<sup>-1</sup> mod n) :</span>
+          <div class="output-box" id="p-keys-mu" style="background-color: #fee2e2;"></div>
+        </div>
+
+        <div class="alert alert-info" style="margin-top: 1.5rem; margin-bottom: 0;">
+          <strong>Clé Publique Paillier :</strong> (n, g) &nbsp;|&nbsp; <strong>Clé Privée Paillier :</strong> (&lambda;, &mu;)
+        </div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 2 & 3 : VOTE ET SIGNATURES DES ÉLECTEURS -->
+    <div id="voters-section" class="card" style="display: none;">
+      <h2 style="margin-bottom: 1.25rem; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;" id="step-2-title-container">
+        <span style="background-color: var(--primary); color: white; border-radius: 50%; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; font-family: var(--font-display);">2</span>
+        <span id="step-2-title-text">Saisie des Votes et Signatures Électroniques</span>
+      </h2>
+      <p id="step-2-description-text" style="color: var(--dark-light); margin-bottom: 1.5rem;">Chaque électeur effectue son choix de vote (1 pour OUI, 0 pour NON). Le bulletin est chiffré localement avec un facteur aléatoire <em>r</em> pour assurer la protection du vote, puis signé électroniquement avec sa clé RSA pour prouver son éligibilité.</p>
+
+      <!-- Configuration du type de scrutin -->
+      <div style="background-color: #f1f5f9; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid var(--border); margin-bottom: 1.5rem;">
+        <span style="font-weight: 600; color: var(--dark); font-size: 0.95rem; display: block; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">Type de Scrutin :</span>
+        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap;">
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--dark);">
+            <input type="radio" name="vote-mode" id="mode-classic" value="classic" checked style="accent-color: var(--primary); width: 1.15rem; height: 1.15rem;">
+            <span>Avec Signature Électronique (RSA)</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--dark);">
+            <input type="radio" name="vote-mode" id="mode-anonymous" value="anonymous" style="accent-color: var(--primary); width: 1.15rem; height: 1.15rem;">
+            <span style="display: inline-flex; align-items: center; gap: 0.35rem;">
+              <strong>Vote Anonyme (sans signature)</strong> 
+              <span style="background-color: var(--success); color: white; padding: 0.15rem 0.45rem; border-radius: 0.25rem; font-size: 0.7rem; font-weight: 600;">Nouveau</span>
+            </span>
+          </label>
+        </div>
+        <p id="mode-description" style="font-size: 0.85rem; color: var(--dark-light); margin-top: 0.65rem; line-height: 1.45; font-style: italic;">
+          Mode classique : Les bulletins sont chiffrés avec Paillier puis signés avec la clé RSA de chaque électeur pour prouver son identité et son droit de vote.
+        </p>
+      </div>
+
+      <div class="voters-container">
+        <!-- Électeur 1 -->
+        <div class="voter-card" id="voter-1-card">
+          <div class="voter-header">
+            <strong>Électeur 1</strong>
+            <span class="vote-badge pending" id="voter-1-badge">En attente</span>
+          </div>
+          <div class="voter-controls" id="voter-1-controls">
+            <button class="btn btn-success" onclick="castVote(1, 1)">OUI (1)</button>
+            <button class="btn btn-secondary" onclick="castVote(1, 0)" style="background-color: var(--danger); color: white;">NON (0)</button>
+          </div>
+          <div id="voter-1-details" style="display: none; margin-top: 1rem; font-size: 0.85rem;">
+            <p><strong>Facteur Aléatoire r :</strong> <span id="voter-1-r" style="word-break: break-all; font-family: var(--font-mono);"></span></p>
+            <p style="margin-top: 0.5rem;"><strong>Chiffré C<sub>1</sub> :</strong> <span id="voter-1-cipher" style="word-break: break-all; font-family: var(--font-mono); color: var(--primary);"></span></p>
+            <p id="voter-1-sig-container" style="margin-top: 0.5rem;"><strong>Signature RSA :</strong> <span id="voter-1-sig" style="word-break: break-all; font-family: var(--font-mono); color: var(--warning);"></span></p>
+            <p style="margin-top: 0.5rem; font-weight: 600;" id="voter-1-verif"></p>
+          </div>
+        </div>
+
+        <!-- Électeur 2 -->
+        <div class="voter-card" id="voter-2-card">
+          <div class="voter-header">
+            <strong>Électeur 2</strong>
+            <span class="vote-badge pending" id="voter-2-badge">En attente</span>
+          </div>
+          <div class="voter-controls" id="voter-2-controls">
+            <button class="btn btn-success" onclick="castVote(2, 1)">OUI (1)</button>
+            <button class="btn btn-secondary" onclick="castVote(2, 0)" style="background-color: var(--danger); color: white;">NON (0)</button>
+          </div>
+          <div id="voter-2-details" style="display: none; margin-top: 1rem; font-size: 0.85rem;">
+            <p><strong>Facteur Aléatoire r :</strong> <span id="voter-2-r" style="word-break: break-all; font-family: var(--font-mono);"></span></p>
+            <p style="margin-top: 0.5rem;"><strong>Chiffré C<sub>2</sub> :</strong> <span id="voter-2-cipher" style="word-break: break-all; font-family: var(--font-mono); color: var(--primary);"></span></p>
+            <p id="voter-2-sig-container" style="margin-top: 0.5rem;"><strong>Signature RSA :</strong> <span id="voter-2-sig" style="word-break: break-all; font-family: var(--font-mono); color: var(--warning);"></span></p>
+            <p style="margin-top: 0.5rem; font-weight: 600;" id="voter-2-verif"></p>
+          </div>
+        </div>
+
+        <!-- Électeur 3 -->
+        <div class="voter-card" id="voter-3-card">
+          <div class="voter-header">
+            <strong>Électeur 3</strong>
+            <span class="vote-badge pending" id="voter-3-badge">En attente</span>
+          </div>
+          <div class="voter-controls" id="voter-3-controls">
+            <button class="btn btn-success" onclick="castVote(3, 1)">OUI (1)</button>
+            <button class="btn btn-secondary" onclick="castVote(3, 0)" style="background-color: var(--danger); color: white;">NON (0)</button>
+          </div>
+          <div id="voter-3-details" style="display: none; margin-top: 1rem; font-size: 0.85rem;">
+            <p><strong>Facteur Aléatoire r :</strong> <span id="voter-3-r" style="word-break: break-all; font-family: var(--font-mono);"></span></p>
+            <p style="margin-top: 0.5rem;"><strong>Chiffré C<sub>3</sub> :</strong> <span id="voter-3-cipher" style="word-break: break-all; font-family: var(--font-mono); color: var(--primary);"></span></p>
+            <p id="voter-3-sig-container" style="margin-top: 0.5rem;"><strong>Signature RSA :</strong> <span id="voter-3-sig" style="word-break: break-all; font-family: var(--font-mono); color: var(--warning);"></span></p>
+            <p style="margin-top: 0.5rem; font-weight: 600;" id="voter-3-verif"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ÉTAPE 4 : CONTENU DE L'URNE JSON -->
+    <div id="urn-section" class="card" style="display: none;">
+      <h2 style="margin-bottom: 1.25rem; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
+        <span style="background-color: var(--primary); color: white; border-radius: 50%; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; font-family: var(--font-display);">3</span>
+        Visualisation de l'Urne Électronique (Fichier JSON)
+      </h2>
+      <p style="color: var(--dark-light); margin-bottom: 1rem;">Les bulletins chiffrés et signés sont déposés dans l'urne. Ils sont accessibles publiquement pour vérification, garantissant l'intégrité du scrutin sans exposer les choix individuels en clair.</p>
+      
+      <div class="urn-display">
+        <pre id="urn-json-content">[]</pre>
+      </div>
+
+      <button id="btn-aggregate" class="btn btn-success" style="display: block; margin: 0 auto;">
+        Lancer l'Agrégation Homomorphe
+      </button>
+    </div>
+
+    <!-- ÉTAPE 5 & 6 : AGRÉGATION ET DÉPOUILLEMENT -->
+    <div id="tally-section" class="card" style="display: none;">
+      <h2 style="margin-bottom: 1.25rem; color: var(--dark); display: flex; align-items: center; gap: 0.5rem;">
+        <span style="background-color: var(--primary); color: white; border-radius: 50%; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: bold; font-family: var(--font-display);">4</span>
+        Agrégation Homomorphe et Dépouillement Final
+      </h2>
+
+      <div class="grid-2">
+        <!-- Agrégation (Sans déchiffrement) -->
+        <div style="border-right: 1px solid var(--border); padding-right: 1.5rem;">
+          <h3 style="color: var(--primary); margin-bottom: 1rem;">Multiplication Homomorphe</h3>
+          <p style="font-size: 0.95rem; color: var(--dark-light); margin-bottom: 1rem;">
+            Le serveur multiplie les ciphertexts individuels modulo <em>n²</em>. Cette opération est publique et peut être vérifiée par n'importe quel auditeur.
+          </p>
+
+          <div class="math-step">
+            <div class="math-title">Calcul de C<sub>total</sub> :</div>
+            <div class="math-expr" style="font-size: 0.85rem; display: block;">
+              C<sub>total</sub> = C<sub>1</sub> &times; C<sub>2</sub> &times; C<sub>3</sub> mod n<sup>2</sup>
+            </div>
+          </div>
+
+          <span class="output-label">Valeur Agrégée C<sub>total</sub> :</span>
+          <div class="output-box" id="res-cipher-total" style="font-size: 0.85rem; background-color: #eff6ff;"></div>
+
+          <p style="font-size: 0.9rem; color: var(--dark-light); margin-top: 1rem; font-style: italic;">
+            Notez bien : Jusqu'à cette étape, aucune clé de déchiffrement n'a été utilisée. Le choix de chaque électeur reste totalement secret !
+          </p>
+        </div>
+
+        <!-- Dépouillement -->
+        <div style="padding-left: 0.5rem;">
+          <h3 style="color: var(--success); margin-bottom: 1rem;">Dépouillement (Scrutateur)</h3>
+          <p style="font-size: 0.95rem; color: var(--dark-light); margin-bottom: 1.5rem;">
+            Le scrutateur utilise la clé privée de Paillier (&lambda;, &mu;) pour décrypter uniquement l'agrégat <strong>C<sub>total</sub></strong>.
+          </p>
+
+          <button id="btn-decrypt-total" class="btn btn-success w-full">Déchiffrer l'Agrégat Final</button>
+
+          <div id="decrypt-total-results" style="display: none; margin-top: 1.5rem;">
+            <div class="grid-2" style="gap: 1rem;">
+              <div style="background-color: var(--success-light); border: 1px solid #a7f3d0; border-radius: 0.5rem; text-align: center; padding: 1rem;">
+                <span style="font-size: 0.85rem; color: #065f46; font-weight: 600; text-transform: uppercase;">Total de "OUI"</span>
+                <div id="tally-yes" style="font-size: 2.2rem; font-weight: bold; color: var(--success);">0</div>
+              </div>
+              <div style="background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 0.5rem; text-align: center; padding: 1rem;">
+                <span style="font-size: 0.85rem; color: #991b1b; font-weight: 600; text-transform: uppercase;">Total de "NON"</span>
+                <div id="tally-no" style="font-size: 2.2rem; font-weight: bold; color: var(--danger);">0</div>
+              </div>
+            </div>
+
+            <div class="math-step" style="margin-top: 1.5rem;">
+              <div class="math-title">Déchiffrement mathématique :</div>
+              <p style="font-size: 0.85rem; font-family: var(--font-mono); margin-bottom: 0.5rem;">
+                S = L(C<sub>total</sub><sup>&lambda;</sup> mod n<sup>2</sup>) &times; &mu; mod n
+              </p>
+              <div class="math-expr" id="math-decrypt-total-val" style="font-size: 0.85rem; display: block;">
+                S = 2 (Somme des votes)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPLICATION THÉORIQUE PAILLIER -->
+    <div class="card theory-section">
+      <h2>Explication Théorique du Chiffrement Homomorphe de Paillier</h2>
+      <p>Le <strong>Cryptosystème de Paillier</strong> est un schéma de chiffrement asymétrique probabiliste inventé par Pascal Paillier en 1999. Sa propriété la plus remarquable est d'être <strong>homomorphe additif</strong>, ce qui signifie que l'on peut manipuler algébriquement des données cryptées pour y additionner leurs équivalents en clair.</p>
+
+      <!-- SVG de Processus de Vote Homomorphe -->
+      <div class="crypto-schema">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 280" width="100%">
+          <rect width="750" height="280" fill="#f8fafc" rx="10" stroke="#e2e8f0" stroke-width="2"/>
+          
+          <!-- Voter 1 -->
+          <rect x="30" y="20" width="110" height="60" fill="#eff6ff" stroke="#3b82f6" rx="6"/>
+          <text x="85" y="45" font-family="'Space Grotesk', sans-serif" font-weight="bold" font-size="12" fill="#1e3a8a" text-anchor="middle">Électeur 1</text>
+          <text x="85" y="65" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle">Vote m1 = 1</text>
+          
+          <!-- Voter 2 -->
+          <rect x="30" y="105" width="110" height="60" fill="#eff6ff" stroke="#3b82f6" rx="6"/>
+          <text x="85" y="130" font-family="'Space Grotesk', sans-serif" font-weight="bold" font-size="12" fill="#1e3a8a" text-anchor="middle">Électeur 2</text>
+          <text x="85" y="150" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle">Vote m2 = 0</text>
+          
+          <!-- Voter 3 -->
+          <rect x="30" y="190" width="110" height="60" fill="#eff6ff" stroke="#3b82f6" rx="6"/>
+          <text x="85" y="215" font-family="'Space Grotesk', sans-serif" font-weight="bold" font-size="12" fill="#1e3a8a" text-anchor="middle">Électeur 3</text>
+          <text x="85" y="235" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle">Vote m3 = 1</text>
+
+          <!-- Flèches vers Chiffrement -->
+          <path d="M 140 50 L 210 50" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <path d="M 140 135 L 210 135" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+          <path d="M 140 220 L 210 220" stroke="#3b82f6" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+          <!-- Bulletins Chiffrés -->
+          <rect x="220" y="35" width="120" height="30" fill="white" stroke="#3b82f6" stroke-dasharray="2" rx="4"/>
+          <text x="280" y="54" font-family="monospace" font-size="10" fill="#1e3a8a" text-anchor="middle">C1 = g^1 * r1^n</text>
+          
+          <rect x="220" y="120" width="120" height="30" fill="white" stroke="#3b82f6" stroke-dasharray="2" rx="4"/>
+          <text x="280" y="139" font-family="monospace" font-size="10" fill="#1e3a8a" text-anchor="middle">C2 = g^0 * r2^n</text>
+          
+          <rect x="220" y="205" width="120" height="30" fill="white" stroke="#3b82f6" stroke-dasharray="2" rx="4"/>
+          <text x="280" y="224" font-family="monospace" font-size="10" fill="#1e3a8a" text-anchor="middle">C3 = g^1 * r3^n</text>
+
+          <!-- Flèches vers Urne -->
+          <path d="M 340 50 L 400 115" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+          <path d="M 340 135 L 390 135" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+          <path d="M 340 220 L 400 155" stroke="#475569" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+
+          <!-- Boîte Urne & Agrégation -->
+          <rect x="410" y="90" width="140" height="90" fill="#1e293b" stroke="#475569" stroke-width="2" rx="8"/>
+          <text x="480" y="120" font-family="'Space Grotesk', sans-serif" font-weight="bold" font-size="13" fill="white" text-anchor="middle">Urne Électronique</text>
+          <text x="480" y="145" font-family="monospace" font-size="11" fill="#38bdf8" font-weight="bold" text-anchor="middle">C_tot = C1*C2*C3</text>
+          <text x="480" y="165" font-family="sans-serif" font-size="9" fill="#94a3b8" text-anchor="middle">(Agrégation Mod n^2)</text>
+
+          <!-- Flèche vers déchiffrement -->
+          <path d="M 550 135 L 610 135" stroke="#10b981" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+          <!-- Scrutateur / Déchiffrement -->
+          <rect x="620" y="100" width="110" height="70" fill="#ecfdf5" stroke="#10b981" rx="6"/>
+          <text x="675" y="125" font-family="'Space Grotesk', sans-serif" font-weight="bold" font-size="12" fill="#065f46" text-anchor="middle">Scrutateur</text>
+          <text x="675" y="145" font-family="monospace" font-size="11" fill="#047857" font-weight="bold" text-anchor="middle">Somme M = 2</text>
+          <text x="675" y="160" font-family="sans-serif" font-size="9" fill="#047857" text-anchor="middle">Déchiffrement privé</text>
+
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" />
+            </marker>
+          </defs>
+        </svg>
+      </div>
+
+      <h3>1. Génération des Clés</h3>
+      <ul>
+        <li>On choisit deux grands nombres premiers indépendants $p$ et $q$.</li>
+        <li>On calcule le module $n = p \times q$ et $g$ (qui peut être choisi égal à $n+1$).</li>
+        <li>On calcule la clé privée $\lambda = \text{lcm}(p-1, q-1)$.</li>
+        <li>On calcule $\mu = (L(g^\lambda \pmod{n^2}))^{-1} \pmod n$, où $L(x) = \frac{x-1}{n}$.</li>
+      </ul>
+
+      <h3>2. Chiffrement probabilistic</h3>
+      <p>Pour chiffrer un message $m \in \mathbb{Z}_n$ :</p>
+      <ul>
+        <li>On choisit un entier aléatoire $r \in \mathbb{Z}_n^*$ de manière indépendante pour chaque chiffrement.</li>
+        <li>Le ciphertext est : $C = g^m \cdot r^n \pmod{n^2}$.</li>
+      </ul>
+      <p><em>Pourquoi c'est important :</em> Même si deux personnes votent "OUI" (1), leurs ciphertexts seront totalement différents grâce au facteur aléatoire $r$. Il est donc impossible pour un observateur de deviner le contenu d'un bulletin en le comparant aux autres.</p>
+
+      <h3>3. La Propriété Homomorphe Additive</h3>
+      <p>Considérons le produit de deux ciphertexts $C_1$ et $C_2$ :</p>
+      <div class="math-step">
+        <div class="math-expr" style="display: block; font-size: 0.9rem;">
+          C<sub>1</sub> &times; C<sub>2</sub> = (g<sup>m1</sup> &times; r1<sup>n</sup>) &times; (g<sup>m2</sup> &times; r2<sup>n</sup>)<br>
+          C<sub>1</sub> &times; C<sub>2</sub> = g<sup>(m1 + m2)</sup> &times; (r1 &times; r2)<sup>n</sup> mod n<sup>2</sup>
+        </div>
+      </div>
+      <p>Cette expression a exactement la même forme qu'un ciphertext chiffrant la somme $(m_1 + m_2)$ avec le facteur d'aléa $(r_1 \times r_2)$ !</p>
+      <p>Par conséquent, lorsque le scrutateur déchiffre $C_{\text{total}}$, il retrouve directement la somme en clair de tous les votes individuels :</p>
+      <div class="math-step">
+        <div class="math-expr">
+          Dec(C<sub>1</sub> &times; C<sub>2</sub> &times; C<sub>3</sub>) = m<sub>1</sub> + m<sub>2</sub> + m<sub>3</sub>
+        </div>
+      </div>
+
+      <h3>4. Avantages et Applications électorales</h3>
+      <ul>
+        <li><strong>Secret absolu du scrutin</strong> : Seul l'agrégat final est déchiffré. Le contenu individuel des votes n'est jamais divulgué à personne, pas même au scrutateur.</li>
+        <li><strong>Vérifiabilité publique</strong> : L'opération d'agrégation homomorphe est publique. Tout citoyen peut télécharger l'urne chiffrée, multiplier lui-même les bulletins, et vérifier que le produit correspond exactement au ciphertext qui a été soumis au déchiffrement. C'est l'essence même de la cryptographie pour la démocratie numérique !</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 - TP Universitaire de Cryptographie Avancée. Réalisé avec rigueur scientifique.</p>
+  </footer>
+
+  <script src="js/vote.js"></script>
+</body>
+</html>
