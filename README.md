@@ -1,4 +1,4 @@
-# TP de Cryptographie Avancée : RSA, Attaque Cyclique & Vote Homomorphe (Paillier)
+# Cryptographie Avancée : RSA, Attaque Cyclique & Vote Homomorphe (Paillier)
 
 Ce projet est une application web éducative complète, moderne et interactive conçue pour un **Travaux Pratiques (TP) Universitaire de Cryptographie**. 
 Il permet de démontrer de manière pratique et visuelle trois grands concepts théoriques :
